@@ -1,0 +1,25 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 900 560" font-family="Arial,sans-serif" font-size="15" fill="#1f2328">
+<rect width="900" height="560" fill="#fff"/>
+<text x="30" y="36" font-size="21" font-weight="bold">Projector lift: Shelly 2PM Gen3 in cover mode</text>
+<text x="30" y="60" fill="#b42318">230 V. Breaker OFF and checked with a voltage tester before you touch anything.</text>
+<g fill="#f6f8fa" stroke="#57606a" stroke-width="1.5">
+<rect x="30" y="100" width="190" height="150" rx="8"/><rect x="340" y="100" width="220" height="250" rx="8"/><rect x="680" y="100" width="190" height="210" rx="8"/><rect x="30" y="380" width="190" height="140" rx="8"/></g>
+<g font-weight="bold"><text x="45" y="126">Mains supply</text><text x="370" y="126">Shelly 2PM Gen3</text><text x="695" y="126">Lift motor (230 V)</text><text x="45" y="406">Up/down push button</text></g>
+<text x="45" y="165">L (phase)</text><text x="45" y="200">N (neutral) *</text><text x="45" y="235">Earth</text>
+<text x="352" y="165">L</text><text x="352" y="200">N</text><text x="352" y="275">S1</text><text x="352" y="310">S2</text>
+<text x="524" y="165">O1</text><text x="524" y="200">O2</text>
+<text x="695" y="165">DOWN wire</text><text x="695" y="200">UP wire</text><text x="695" y="235">Common</text><text x="695" y="290">Earth</text>
+<text x="45" y="440">Common</text><text x="45" y="470">DOWN</text><text x="45" y="500">UP</text>
+<g fill="none" stroke-width="3">
+<path d="M220 160H340" stroke="#8b4513"/><path d="M220 195H340" stroke="#0969da"/>
+<path d="M270 195V365H620V230H680" stroke="#0969da"/>
+<path d="M220 230H250V385H650V285H680" stroke="#2da44e" stroke-dasharray="10 5"/>
+<path d="M560 160H680" stroke="#1f2328"/><path d="M560 195H680" stroke="#8250df"/>
+<path d="M290 160V435H220" stroke="#8b4513"/><path d="M220 465H310V270H340" stroke="#1f2328"/><path d="M220 495H325V305H340" stroke="#8250df"/></g>
+<circle cx="290" cy="160" r="5" fill="#8b4513"/><circle cx="270" cy="195" r="5" fill="#0969da"/>
+<g font-size="13"><text x="360" y="425">Line colours in this drawing show the function, not the colour of your wires.</text>
+<text x="360" y="447">O1 = cover "open" = lift DOWN. O2 = cover "close" = lift UP.</text>
+<text x="360" y="469">Lift moves the wrong way? Reverse the direction in the Shelly settings.</text>
+<text x="360" y="491">* 3 x 230 V grid without neutral (parts of Belgium): the second phase goes</text>
+<text x="360" y="509">to N. Both wires are then live, so use a two-pole breaker.</text></g>
+</svg>

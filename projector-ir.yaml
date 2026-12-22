@@ -1,0 +1,96 @@
+# ESPHome: M5Stack AtomS3 (Lite) + M5Stack Unit IR = infrared remote for the projector
+# Search for "FILL IN": every line you have to change has that marker.
+
+substitutions:
+  # Learn these two values from your own remote first (README, step 3).
+  # The values below are the POWER key of my 20-year-old Sony projector.
+  sony_data: "0x0000542A"   # <<< FILL IN: code of your POWER key
+  sony_nbits: "15"          # <<< FILL IN: 12, 15 or 20
+  ir_rx_pin: GPIO1          # Unit IR receiver. Nothing received? Swap GPIO1 and GPIO2.
+  ir_tx_pin: GPIO2          # Unit IR LED
+
+esphome:
+  name: projector-ir
+  friendly_name: Projector IR
+
+esp32:
+  variant: esp32s3
+  flash_size: 8MB
+  framework:
+    type: esp-idf
+
+logger:
+
+api:
+  encryption:
+    key: !secret projector_ir_api_key
+
+ota:
+  - platform: esphome
+    password: !secret ota_password
+
+wifi:
+  ssid: !secret wifi_ssid
+  password: !secret wifi_password
+  ap:
+    ssid: "Projector-IR fallback"
+    password: !secret fallback_ap_password
+
+captive_portal:
+
+remote_receiver:
+  id: ir_rx
+  pin:
+    number: ${ir_rx_pin}
+    inverted: true
+    mode:
+      input: true
+      pullup: true
+  dump: sony                # other brand? Use "all" while learning
+
+remote_transmitter:
+  id: ir_tx
+  pin: ${ir_tx_pin}
+  carrier_duty_percent: 50%
+
+script:
+  - id: sony_power
+    mode: queued
+    then:
+      - remote_transmitter.transmit_sony:
+          transmitter_id: ir_tx
+          data: ${sony_data}
+          nbits: ${sony_nbits}
+          repeat:
+            times: 3
+            wait_time: 25ms
+      - delay: 300ms
+
+button:
+  # One press switches a Sony projector on.
+  - platform: template
+    name: "Power on"
+    icon: mdi:projector
+    on_press:
+      - script.execute: sony_power
+  # Switching off takes two presses: the first one asks "Power off?", the second confirms.
+  - platform: template
+    name: "Power off"
+    icon: mdi:projector-off
+    on_press:
+      - script.execute: sony_power
+      - delay: 1500ms
+      - script.execute: sony_power
+
+binary_sensor:
+  # The button on the AtomS3 itself: handy to test range and aim.
+  - platform: gpio
+    name: "AtomS3 button"
+    pin:
+      number: GPIO41
+      inverted: true
+      mode:
+        input: true
+        pullup: true
+    on_press:
+      - script.execute: sony_power

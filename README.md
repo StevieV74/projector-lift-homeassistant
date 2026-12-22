@@ -1,0 +1,144 @@
+# Projector lift in Home Assistant (Vogel's PPL 2035 + Shelly + ESP32 infrared)
+
+One **Projector** switch that does everything, from a dashboard or by voice:
+
+- **On:** the lift comes down, then the projector is switched on by infrared.
+- **Off:** the projector is switched off, cools down for 5 minutes, and only then the lift goes up.
+
+It works without soldering, runs locally, and the wall buttons keep working. My projector is a 20-year-old Sony without a network connection or 12 V trigger output. The lift is a [Vogel's PPL 2035](https://vogels.com/en/p/ppl-2035-projector-lift-system), but any lift or screen with a 230 V up/down motor and built-in end stops should work the same way.
+
+> [!CAUTION]
+> The lift part is 230 V wiring. Switch the breaker off, check with a voltage tester, and hire an electrician if you are not qualified. Projectors get hot: never let a lift close before the projector has cooled down. You use this at your own risk.
+
+## How it works
+
+```mermaid
+flowchart LR
+  V[Dashboard or voice] --> S[Projector switch in Home Assistant]
+  S -->|Wi-Fi| SH[Shelly 2PM Gen3]
+  SH -->|230 V| L[Lift motor]
+  S -->|Wi-Fi| A[AtomS3 + IR unit]
+  A -->|infrared| P[Projector]
+  W[Wall buttons] --> SH
+```
+
+## Hardware
+
+| Part | Notes |
+| --- | --- |
+| Projector lift with a 230 V up/down motor | Mine: Vogel's PPL 2035. It must have its own end stops |
+| [Shelly 2PM Gen3](https://kb.shelly.cloud/knowledge-base/shelly-2pm-gen3) | About €20. Drives the motor, reads the wall buttons |
+| Up/down push button | Momentary type. Mine is an EFAPEL |
+| M5Stack AtomS3 or AtomS3 Lite | About €11 |
+| M5Stack Unit IR | About €5, Grove cable included. Sends and receives infrared |
+| USB-C cable and 5 V phone charger | Power for the AtomS3 |
+| Original remote of the projector | Only once, to learn the code |
+
+You also need Home Assistant with ESPHome Device Builder.
+
+## Wiring
+
+![Wiring diagram](wiring.svg)
+
+| Shelly terminal | Connect to |
+| --- | --- |
+| L | Phase, and the common contact of the push button |
+| N | Neutral, and the common wire of the motor |
+| O1 | Motor wire for **down** |
+| O2 | Motor wire for **up** |
+| S1 | Push button **down** |
+| S2 | Push button **up** |
+
+- Find out which motor wire is which in the manual of your lift. Do not trust wire colours.
+- Earth goes straight to the lift. The Shelly has no earth terminal.
+- Was there a 12 V trigger relay (Vogel's PPA 905) between the supply and the lift? The Shelly replaces it.
+- **No neutral (3 x 230 V grid)?** That is what I have. The second phase takes the place of the neutral. Both wires are then live, so the circuit needs a two-pole breaker.
+
+The infrared part needs no wiring: click the Unit IR into the Grove port of the AtomS3 with the supplied cable. It uses GPIO1 (receive) and GPIO2 (send).
+
+## Installation
+
+### 1. Shelly
+
+Do this **before you connect the motor**, because in the default switch mode both outputs can be on at once.
+
+1. Power the Shelly, add it to your Wi-Fi and update it.
+2. Set the device profile to **Cover**.
+3. Set the input mode to two separate inputs (dual), type **Button**.
+4. Set the maximum running time to **15 seconds** in both directions. My lift needs about 10. Measure yours and add a few seconds.
+5. Breaker off, connect the motor, breaker on, and test with the wall buttons.
+6. **Open must mean down.** If the lift goes the wrong way, reverse the direction in the Shelly settings.
+7. Add the Shelly integration in Home Assistant and rename the cover to `cover.projector_lift`.
+
+### 2. Infrared module
+
+1. Open **Secrets** in ESPHome Device Builder and add the lines from [`secrets.example.yaml`](secrets.example.yaml) with your own values. Skip names that are already there.
+2. Create a new device and paste [`projector-ir.yaml`](projector-ir.yaml).
+3. Connect the AtomS3 by USB. Hold its reset button for about 2 seconds until the green LED lights up. That is download mode. Then choose **Install**. Later updates go over Wi-Fi.
+4. Add the discovered device in Home Assistant.
+
+### 3. Learn the code of your remote
+
+1. Open the ESPHome log of the device.
+2. Aim the remote at the Unit IR and press POWER.
+3. Look for a line such as `Received Sony: data=0x0000542A, nbits=15`.
+4. Fill in both values at the top of `projector-ir.yaml` and install again.
+5. Press the button on the AtomS3. The projector should switch on.
+
+Another brand? Set `dump: all` while learning, and replace `transmit_sony` with the [matching transmit action](https://esphome.io/components/remote_transmitter).
+
+### 4. Position
+
+The module must see the projector **when the lift is down**. Keep it within about 5 metres.
+
+### 5. Home Assistant
+
+1. Enable packages in `configuration.yaml` if you have not done so:
+   ```yaml
+   homeassistant:
+     packages: !include_dir_named packages
+   ```
+2. Copy [`projector_package.yaml`](projector_package.yaml) to `/config/packages/`.
+3. Check the values in the table below, check the configuration and restart.
+4. Put `input_boolean.projector` on your dashboard. For voice control, expose it to your voice assistant.
+
+## What you have to fill in
+
+Search the files for `FILL IN`.
+
+| Where | What |
+| --- | --- |
+| `secrets.yaml` | Wi-Fi name and password, API key, passwords |
+| `projector-ir.yaml` | `sony_data` and `sony_nbits` of your own remote |
+| `projector_package.yaml` | Entity IDs of the lift and the two buttons, if yours differ |
+| `projector_package.yaml` | Times: 12 s lift travel, 90 s warm-up, 300 s cooling |
+
+## Good to know
+
+- A Sony projector needs POWER **twice** to switch off, and ignores it while warming up. The script handles both.
+- Infrared is one-way. Home Assistant only knows what it sent, not whether the projector really reacted. If you use the original remote, the two can get out of step.
+- Every 2 minutes, a safety check raises the lift if the switch is off and the lift is down. So if you lower the lift with the wall button only, it goes back up by itself.
+
+## Troubleshooting
+
+| Problem | Try this |
+| --- | --- |
+| No code in the log | Swap GPIO1 and GPIO2 in `projector-ir.yaml` |
+| Projector does not react | Hold the module 50 cm from the projector's IR window. Does it work there? Then it is range or aim |
+| Projector asks to confirm, but stays on | Change the 1500 ms delay between the two presses |
+| Lift stops halfway | Increase the maximum running time in the Shelly |
+| One wall button does nothing | Look at the input state in the Shelly app. No change when you press: check the wire and the button |
+
+## Photos
+
+<!-- Add photos to the images folder (see images/README.md), then remove the comment marks:
+![The lift, down](images/lift-down.jpg)
+![The infrared module](images/ir-module.jpg)
+-->
+Photos will follow.
+
+## Status
+
+The files here are a cleaned-up English version of what runs in my house. They pass the ESPHome 2026.12 and Home Assistant configuration checks, but I have not flashed them in exactly this form. If something is wrong, please open an issue.
+
+License: [MIT](LICENSE). Not affiliated with Vogel's, Shelly, Sony or M5Stack.

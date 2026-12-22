@@ -1,0 +1,206 @@
+# Home Assistant package: one "Projector" switch for the lift and the projector.
+# Copy to /config/packages/projector_package.yaml
+#
+# FILL IN: check these entity IDs under Settings > Devices & services > Entities and
+# replace them everywhere in this file if yours are different:
+#   cover.projector_lift             <<< FILL IN: the Shelly cover (open = lift DOWN)
+#   button.projector_ir_power_on     <<< FILL IN: from projector-ir.yaml
+#   button.projector_ir_power_off    <<< FILL IN: from projector-ir.yaml
+#
+# FILL IN (timing), only if your hardware differs:
+#   12 s   lift travel time (about 10 s) plus margin, before the "on" signal is sent
+#   90 s   a warming-up Sony ignores "off"
+#   300 s  cooling time before the lift goes up. Use what your projector's manual says.
+
+input_boolean:
+  projector:
+    name: Projector
+    icon: mdi:projector
+
+timer:
+  projector_cooldown:
+    name: Projector cooling down
+    duration: "00:05:00"
+    restore: true
+
+script:
+  projector_shutdown:
+    alias: Projector shutdown (IR off, cool down, lift up)
+    icon: mdi:projector-off
+    mode: restart
+    sequence:
+      - variables:
+          last_on: "{{ as_timestamp(states('button.projector_ir_power_on'), 0) }}"
+          last_off: "{{ as_timestamp(states('button.projector_ir_power_off'), 0) }}"
+          must_switch_off: "{{ last_on > last_off }}"
+      - choose:
+          # The projector was switched on: switch it off, then let it cool down.
+          - conditions:
+              - condition: template
+                value_template: "{{ must_switch_off }}"
+            sequence:
+              # The projector only sees the IR signal when the lift is down.
+              - if:
+                  - condition: not
+                    conditions:
+                      - condition: state
+                        entity_id: cover.projector_lift
+                        state: "open"
+                then:
+                  - action: cover.open_cover
+                    target:
+                      entity_id: cover.projector_lift
+                  - wait_template: "{{ is_state('cover.projector_lift', 'open') }}"
+                    timeout: "00:00:30"
+                    continue_on_timeout: true
+                  - delay:
+                      seconds: 5
+              - delay:
+                  seconds: "{{ [0, 90 - (as_timestamp(now()) - last_on)] | max | int }}"
+              - action: button.press
+                target:
+                  entity_id: button.projector_ir_power_off
+              # Send it a second time in case the first signal was missed.
+              - delay:
+                  seconds: 20
+              - action: button.press
+                target:
+                  entity_id: button.projector_ir_power_off
+              - action: timer.start
+                target:
+                  entity_id: timer.projector_cooldown
+                data:
+                  duration: "00:05:00"
+          # Already cooling down: the timer will raise the lift.
+          - conditions:
+              - condition: state
+                entity_id: timer.projector_cooldown
+                state: "active"
+            sequence: []
+        # The projector was never switched on: raise the lift right away.
+        default:
+          - action: cover.close_cover
+            target:
+              entity_id: cover.projector_lift
+
+automation:
+  - id: projector_on_off
+    alias: Projector on/off
+    mode: restart        # a new command interrupts the previous one
+    triggers:
+      - trigger: state
+        entity_id: input_boolean.projector
+        to: "on"
+        id: "turn_on"
+      - trigger: state
+        entity_id: input_boolean.projector
+        to: "off"
+        id: "turn_off"
+    actions:
+      - variables:
+          last_off: "{{ as_timestamp(states('button.projector_ir_power_off'), 0) }}"
+      - choose:
+          - conditions:
+              - condition: trigger
+                id: "turn_on"
+            sequence:
+              - action: script.turn_off
+                target:
+                  entity_id: script.projector_shutdown
+              - action: timer.cancel
+                target:
+                  entity_id: timer.projector_cooldown
+              # OPTIONAL: switch on your amplifier here, for example:
+              # - action: media_player.turn_on
+              #   target:
+              #     entity_id: media_player.your_amplifier   # <<< FILL IN
+              #   continue_on_error: true
+              - action: cover.open_cover
+                target:
+                  entity_id: cover.projector_lift
+              # Wait until the lift is down, and at least 2 minutes after the last "off".
+              - delay:
+                  seconds: "{{ [12, 120 - (as_timestamp(now()) - last_off)] | max | int }}"
+              - action: button.press
+                target:
+                  entity_id: button.projector_ir_power_on
+          - conditions:
+              - condition: trigger
+                id: "turn_off"
+            sequence:
+              - action: script.projector_shutdown
+
+  - id: projector_lift_up_after_cooldown
+    alias: Projector lift up after cooling down
+    description: >-
+      Raises the lift when the cooling timer ends. Also checks every 2 minutes and after a
+      restart, so a missed timer event never leaves the lift hanging down.
+    mode: single
+    triggers:
+      - trigger: event
+        event_type: timer.finished
+        event_data:
+          entity_id: timer.projector_cooldown
+        id: "timer"
+      - trigger: homeassistant
+        event: start
+        id: "start"
+      - trigger: time_pattern
+        minutes: "/2"
+        id: "self_heal"
+    conditions:
+      - condition: state
+        entity_id: input_boolean.projector
+        state: "off"
+    actions:
+      - choose:
+          - conditions:
+              - condition: trigger
+                id: "timer"
+            sequence:
+              - action: cover.close_cover
+                target:
+                  entity_id: cover.projector_lift
+        default:
+          - if:
+              - condition: trigger
+                id: "start"
+            then:
+              - delay:
+                  seconds: 60      # give Shelly and ESPHome time to come online
+          - variables:
+              last_on: "{{ as_timestamp(states('button.projector_ir_power_on'), 0) }}"
+              last_off: "{{ as_timestamp(states('button.projector_ir_power_off'), 0) }}"
+          - condition: state
+            entity_id: input_boolean.projector
+            state: "off"
+          - condition: state
+            entity_id: cover.projector_lift
+            state: "open"
+          - condition: state
+            entity_id: timer.projector_cooldown
+            state: "idle"
+          - condition: state
+            entity_id: script.projector_shutdown
+            state: "off"
+          - choose:
+              - conditions:
+                  - condition: template
+                    value_template: "{{ last_on > last_off }}"
+                sequence:
+                  - action: script.turn_on
+                    target:
+                      entity_id: script.projector_shutdown
+              - conditions:
+                  - condition: template
+                    value_template: "{{ (as_timestamp(now()) - last_off) < 300 }}"
+                sequence:
+                  - action: timer.start
+                    target:
+                      entity_id: timer.projector_cooldown
+                    data:
+                      duration: "{{ (300 - (as_timestamp(now()) - last_off)) | int(0) | timestamp_custom('%H:%M:%S', false) }}"
+            default:
+              - action: cover.close_cover
+                target:
+                  entity_id: cover.projector_lift
