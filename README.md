@@ -7,6 +7,10 @@ One **Projector** switch that does everything, from a dashboard or by voice:
 
 It works without soldering, runs locally, and the wall buttons keep working. My projector is a 20-year-old Sony without a network connection or 12 V trigger output. The lift is a [Vogel's PPL 2035](https://vogels.com/en/p/ppl-2035-projector-lift-system), but any lift or screen with a 230 V up/down motor and built-in end stops should work the same way.
 
+![The lowered lift with the projector](images/lift-down.jpg)
+
+*The junction box with the 230 V wiring is still open in this photo. Always close it with a cover.*
+
 > [!CAUTION]
 > The lift part is 230 V wiring. Switch the breaker off, check with a voltage tester, and hire an electrician if you are not qualified. Projectors get hot: never let a lift close before the projector has cooled down. You use this at your own risk.
 
@@ -54,7 +58,9 @@ You also need Home Assistant with ESPHome Device Builder.
 - Was there a 12 V trigger relay (Vogel's PPA 905) between the supply and the lift? The Shelly replaces it.
 - **No neutral (3 x 230 V grid)?** That is what I have. The second phase takes the place of the neutral. Both wires are then live, so the circuit needs a two-pole breaker.
 
-The infrared part needs no wiring: click the Unit IR into the Grove port of the AtomS3 with the supplied cable. It uses GPIO1 (receive) and GPIO2 (send).
+The infrared part needs no wiring: click the Unit IR into the Grove port of the AtomS3 with the supplied cable. It uses GPIO1 (receive) and GPIO2 (send). Mine sits on the front of the projector, next to the lens:
+
+<img src="images/ir-module.jpg" width="320" alt="The Unit IR on the front of the projector">
 
 ## Installation
 
@@ -141,14 +147,6 @@ Useful if your hardware is different:
 - [homeassistant-xyscreens](https://github.com/rrooggiieerr/homeassistant-xyscreens): projector screens and lifts with an RS485 connection
 - [Projector Screen with Shelly](https://community.home-assistant.io/t/projector-screen-with-shelly/352355): a forum topic about a motorised screen
 - [BenQ Projector Infrared](https://www.home-assistant.io/integrations/benq_projector_infrared): ready-made integration for BenQ projectors
-
-## Photos
-
-<!-- Add photos to the images folder (see images/README.md), then remove the comment marks:
-![The lift, down](images/lift-down.jpg)
-![The infrared module](images/ir-module.jpg)
--->
-Photos will follow.
 
 ## Support
 
