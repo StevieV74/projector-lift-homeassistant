@@ -129,6 +129,19 @@ Search the files for `FILL IN`.
 | Lift stops halfway | Increase the maximum running time in the Shelly |
 | One wall button does nothing | Look at the input state in the Shelly app. No change when you press: check the wire and the button |
 
+## Based on and related projects
+
+The automation and the infrared config are my own. They stand on:
+
+- [ESPHome remote transmitter](https://esphome.io/components/remote_transmitter): sends and receives the infrared codes
+- [Shelly integration for Home Assistant](https://www.home-assistant.io/integrations/shelly/): controls the lift as a cover
+
+Useful if your hardware is different:
+
+- [homeassistant-xyscreens](https://github.com/rrooggiieerr/homeassistant-xyscreens): projector screens and lifts with an RS485 connection
+- [Projector Screen with Shelly](https://community.home-assistant.io/t/projector-screen-with-shelly/352355): a forum topic about a motorised screen
+- [BenQ Projector Infrared](https://www.home-assistant.io/integrations/benq_projector_infrared): ready-made integration for BenQ projectors
+
 ## Photos
 
 <!-- Add photos to the images folder (see images/README.md), then remove the comment marks:
