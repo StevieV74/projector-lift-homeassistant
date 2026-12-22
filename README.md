@@ -4,8 +4,9 @@ One **Projector** switch that does everything, from a dashboard or by voice:
 
 - **On:** the lift comes down, then the projector is switched on by infrared.
 - **Off:** the projector is switched off, cools down for 5 minutes, and only then the lift goes up.
+- **Optional:** "Hey Google, turn on the projector" on a [Google Nest](#voice-control-with-google-nest), and an [amplifier that switches on and off with it](#amplifier-and-tv).
 
-It works without soldering, runs locally, and the wall buttons keep working. My projector is a 20-year-old Sony without a network connection or 12 V trigger output. The lift is a [Vogel's PPL 2035](https://vogels.com/en/p/ppl-2035-projector-lift-system), but any lift or screen with a 230 V up/down motor and built-in end stops should work the same way.
+It works without soldering and runs locally, only the optional voice control goes through Google. The wall buttons keep working. My projector is a 20-year-old Sony without a network connection or 12 V trigger output. The lift is a [Vogel's PPL 2035](https://vogels.com/en/p/ppl-2035-projector-lift-system), but any lift or screen with a 230 V up/down motor and built-in end stops should work the same way.
 
 ![The lowered lift with the projector](images/lift-down.jpg)
 
@@ -18,11 +19,13 @@ It works without soldering, runs locally, and the wall buttons keep working. My 
 
 ```mermaid
 flowchart LR
-  V[Dashboard or voice] --> S[Projector switch in Home Assistant]
+  V[Dashboard] --> S[Projector switch in Home Assistant]
   S -->|Wi-Fi| SH[Shelly 2PM Gen3]
   SH -->|230 V| L[Lift motor]
   S -->|Wi-Fi| A[AtomS3 + IR unit]
   A -->|infrared| P[Projector]
+  G[Google Nest, optional] -.-> S
+  S -.->|optional| AMP[Amplifier and TV]
   W[Wall buttons] --> SH
 ```
 
@@ -106,7 +109,30 @@ The module must see the projector **when the lift is down**. Keep it within abou
    ```
 2. Copy [`projector_package.yaml`](projector_package.yaml) to `/config/packages/`.
 3. Check the values in the table below, check the configuration and restart.
-4. Put `input_boolean.projector` on your dashboard. For voice control, expose it to your voice assistant.
+4. Put `input_boolean.projector` on your dashboard.
+
+## Optional add-ons
+
+### Voice control with Google Nest
+
+I say "Hey Google, projector on" to any Nest in the house. It uses the free Google Assistant integration of Home Assistant, without a subscription. The full description is in [VOICE-CONTROL.md](VOICE-CONTROL.md), with [`google_assistant.example.yaml`](google_assistant.example.yaml) as an example.
+
+### Amplifier and TV
+
+[`amplifier_addon.yaml`](amplifier_addon.yaml) lets the rest of the room follow the Projector switch:
+
+- **On:** the amplifier switches on and goes to the right input. The TV switches off.
+- **Off:** the amplifier switches off straight away, while the projector cools down.
+- **The TV stays off** while the projector is on, also when HDMI-CEC wakes it up. It can flash on for a few seconds.
+
+It works one way: the projector is in charge. Switching on the amplifier for music does not lower the lift.
+
+1. Add your amplifier to Home Assistant. Mine is a Denon AVR-X4300H, with the [Denon integration](https://www.home-assistant.io/integrations/denonavr/). Other brands work too, if they appear as a media player that can switch on and choose a source.
+2. Let the amplifier listen in standby, otherwise it cannot be woken up. On my Denon: Setup > Network > **Network Control** > **Always On**. This uses a few watts more.
+3. Look up the exact name of the input in **Developer tools > States**, under `source_list`.
+4. Copy the file to `/config/packages/`, fill in the three values, check the configuration and restart.
+
+No TV in the same room? Delete the parts marked `TV`.
 
 ## What you have to fill in
 
@@ -118,6 +144,8 @@ Search the files for `FILL IN`.
 | `projector-ir.yaml` | `sony_data` and `sony_nbits` of your own remote |
 | `projector_package.yaml` | Entity IDs of the lift and the two buttons, if yours differ |
 | `projector_package.yaml` | Times: 12 s lift travel, 90 s warm-up, 300 s cooling |
+| `amplifier_addon.yaml`, optional | Your amplifier, its input and your TV |
+| `google_assistant.example.yaml`, optional | Your Google project ID |
 
 ## Good to know
 
@@ -140,6 +168,7 @@ Search the files for `FILL IN`.
 The automation and the infrared config are my own. They stand on:
 
 - [ESPHome remote transmitter](https://esphome.io/components/remote_transmitter): sends and receives the infrared codes
+- [Google Assistant integration for Home Assistant](https://www.home-assistant.io/integrations/google_assistant/): the voice control
 - [Shelly integration for Home Assistant](https://www.home-assistant.io/integrations/shelly/): controls the lift as a cover
 
 Useful if your hardware is different:

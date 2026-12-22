@@ -110,11 +110,6 @@ automation:
               - action: timer.cancel
                 target:
                   entity_id: timer.projector_cooldown
-              # OPTIONAL: switch on your amplifier here, for example:
-              # - action: media_player.turn_on
-              #   target:
-              #     entity_id: media_player.your_amplifier   # <<< FILL IN
-              #   continue_on_error: true
               - action: cover.open_cover
                 target:
                   entity_id: cover.projector_lift

@@ -1,0 +1,83 @@
+# OPTIONAL add-on: amplifier and TV follow the "Projector" switch.
+# Copy to /config/packages/amplifier_addon.yaml, next to projector_package.yaml
+#
+# FILL IN, everywhere in this file:
+#   media_player.your_amplifier   <<< FILL IN: your amplifier
+#   "CBL/SAT"                     <<< FILL IN: the input for films, exactly as in its source list
+#   media_player.your_tv          <<< FILL IN, or delete the parts marked TV
+
+automation:
+  - id: projector_amplifier
+    alias: Projector - amplifier follows
+    mode: restart
+    triggers:
+      - trigger: state
+        entity_id: input_boolean.projector
+        from: "off"
+        to: "on"
+        id: "turn_on"
+      - trigger: state
+        entity_id: input_boolean.projector
+        from: "on"
+        to: "off"
+        id: "turn_off"
+    actions:
+      - choose:
+          - conditions:
+              - condition: trigger
+                id: "turn_on"
+            sequence:
+              - action: media_player.turn_on
+                target:
+                  entity_id: media_player.your_amplifier
+                continue_on_error: true
+              # An amplifier needs a few seconds before it accepts another input.
+              - wait_template: >-
+                  {{ states('media_player.your_amplifier') not in ['off', 'unavailable', 'unknown'] }}
+                timeout: "00:00:30"
+                continue_on_timeout: true
+              - delay:
+                  seconds: 2
+              - action: media_player.select_source
+                target:
+                  entity_id: media_player.your_amplifier
+                data:
+                  source: "CBL/SAT"
+                continue_on_error: true
+              # TV: switch it off, the picture is on the projector
+              - action: media_player.turn_off
+                target:
+                  entity_id: media_player.your_tv
+                continue_on_error: true
+          - conditions:
+              - condition: trigger
+                id: "turn_off"
+            sequence:
+              - action: media_player.turn_off
+                target:
+                  entity_id: media_player.your_amplifier
+                continue_on_error: true
+
+  # TV: many TVs wake up by themselves over HDMI-CEC when the amplifier or player starts.
+  # This switches the TV off again, but only while the projector is on.
+  - id: projector_tv_stays_off
+    alias: Projector - TV stays off
+    mode: restart
+    triggers:
+      - trigger: state
+        entity_id: media_player.your_tv
+        to: "on"
+    conditions:
+      - condition: state
+        entity_id: input_boolean.projector
+        state: "on"
+    actions:
+      - delay:
+          seconds: 3
+      - condition: state
+        entity_id: input_boolean.projector
+        state: "on"
+      - action: media_player.turn_off
+        target:
+          entity_id: media_player.your_tv
+        continue_on_error: true

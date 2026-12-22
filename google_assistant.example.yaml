@@ -1,0 +1,13 @@
+# OPTIONAL: voice control with Google Home / Nest. See VOICE-CONTROL.md
+# Add this to /config/configuration.yaml and restart Home Assistant.
+google_assistant:
+  project_id: your-project-id                      # <<< FILL IN: from the Google Home Developer Console
+  service_account: !include SERVICE_ACCOUNT.json   # the key file you downloaded. Never publish it
+  report_state: true
+  expose_by_default: false                         # only what is listed below goes to Google
+  entity_config:
+    input_boolean.projector:
+      expose: true
+      name: Projector
+      aliases:
+        - Beamer
